@@ -47,6 +47,157 @@ py app.py
 
 Para usar outro arquivo de banco de dados, defina a variável `BIBLIOTECA_DB_PATH`.
 
+## Implantação na AWS EC2
+
+Este roteiro usa uma instância **Ubuntu Server 24.04 LTS**, Gunicorn como servidor WSGI e Nginx como proxy reverso. Na AWS, confira os custos da instância, do armazenamento e do endereço IP antes de provisionar recursos.
+
+### 1. Criar e proteger a instância
+
+No console da AWS:
+
+1. Crie uma instância EC2 usando Ubuntu Server 24.04 LTS e uma chave de acesso `.pem`.
+2. No grupo de segurança, permita SSH (`22`) somente a partir do seu IP. Permita HTTP (`80`) e HTTPS (`443`) para acesso público.
+3. **Não** abra a porta `8000` para a internet; o Gunicorn ficará acessível apenas localmente na instância.
+4. Associe um Elastic IP se precisar que o endereço público não mude.
+
+### 2. Enviar os arquivos do Windows
+
+No PowerShell, na pasta do projeto, substitua os valores de chave e IP e envie os arquivos:
+
+```powershell
+$Key = "C:\caminho\para\chave-ec2.pem"
+$Ip = "IP_PUBLICO_DA_INSTANCIA"
+ssh -i $Key "ubuntu@$Ip" "mkdir -p /home/ubuntu/biblioteca"
+scp -i $Key -r .\app.py .\wsgi.py .\controllers .\models .\templates .\static .\requirements.txt "ubuntu@${Ip}:/home/ubuntu/biblioteca/"
+```
+
+### 3. Instalar a aplicação no EC2
+
+Conecte-se à instância:
+
+```powershell
+ssh -i $Key "ubuntu@$Ip"
+```
+
+No terminal do EC2, instale os pacotes, crie o usuário do serviço e prepare o diretório de dados:
+
+```bash
+sudo apt update
+sudo apt install -y python3-venv nginx
+sudo useradd --system --home-dir /var/lib/biblioteca --create-home --shell /usr/sbin/nologin biblioteca
+sudo install -d -o biblioteca -g biblioteca /var/lib/biblioteca
+sudo mkdir -p /opt/biblioteca
+sudo cp -a /home/ubuntu/biblioteca/. /opt/biblioteca/
+sudo chown -R root:root /opt/biblioteca
+sudo python3 -m venv /opt/biblioteca/venv
+sudo /opt/biblioteca/venv/bin/pip install --upgrade pip
+sudo /opt/biblioteca/venv/bin/pip install -r /opt/biblioteca/requirements.txt
+```
+
+Crie o arquivo de ambiente, que guarda as credenciais fora do código:
+
+```bash
+sudo install -d -m 700 /etc/biblioteca
+sudo nano /etc/biblioteca/biblioteca.env
+```
+
+Inclua valores próprios (gere a chave com `python3 -c 'import secrets; print(secrets.token_hex(32))'`):
+
+```text
+BIBLIOTECA_SECRET_KEY=COLOQUE_UMA_CHAVE_ALEATORIA
+BIBLIOTECA_ADMIN_EMAIL=admin@seudominio.com
+BIBLIOTECA_ADMIN_PASSWORD=COLOQUE_UMA_SENHA_FORTE
+BIBLIOTECA_DB_PATH=/var/lib/biblioteca/biblioteca.db
+```
+
+Salve o arquivo e restrinja o acesso:
+
+```bash
+sudo chown root:root /etc/biblioteca/biblioteca.env
+sudo chmod 600 /etc/biblioteca/biblioteca.env
+```
+
+### 4. Executar Gunicorn como serviço
+
+Crie o serviço do systemd:
+
+```bash
+sudo nano /etc/systemd/system/biblioteca.service
+```
+
+Use esta configuração:
+
+```ini
+[Unit]
+Description=Biblioteca Virtual Flask
+After=network.target
+
+[Service]
+User=biblioteca
+Group=biblioteca
+WorkingDirectory=/opt/biblioteca
+EnvironmentFile=/etc/biblioteca/biblioteca.env
+ExecStart=/opt/biblioteca/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --access-logfile - --error-logfile - wsgi:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Ative o serviço:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now biblioteca
+sudo systemctl status biblioteca --no-pager
+```
+
+### 5. Configurar o Nginx
+
+Crie `/etc/nginx/sites-available/biblioteca` e troque `biblioteca.seudominio.com` pelo domínio que aponta para o Elastic IP da instância:
+
+```nginx
+server {
+    listen 80;
+    server_name biblioteca.seudominio.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Habilite a configuração e valide o Nginx:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/biblioteca /etc/nginx/sites-enabled/biblioteca
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Para habilitar HTTPS, configure o DNS do domínio para o Elastic IP e instale um certificado Let's Encrypt:
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d biblioteca.seudominio.com
+```
+
+Quando solicitado, escolha a opção para redirecionar HTTP para HTTPS.
+
+Depois que o HTTPS estiver ativo, acrescente `BIBLIOTECA_COOKIE_SECURE=true` ao arquivo `/etc/biblioteca/biblioteca.env` e reinicie o serviço:
+
+```bash
+sudo systemctl restart biblioteca
+```
+
+Use a aplicação pelo domínio com HTTPS. Sem domínio e certificado, limite o acesso para testes e não use credenciais reais. Para diagnosticar o serviço, consulte `sudo journalctl -u biblioteca -n 100 --no-pager`.
+
+O SQLite fica em `/var/lib/biblioteca/biblioteca.db`, fora do código. Configure backups regulares do banco ou do volume EBS; a remoção da instância ou do volume pode apagar os dados.
+
 ## Contas e empréstimos
 
 - Acesse `/login` para entrar ou `/register` para criar uma conta de leitor.
