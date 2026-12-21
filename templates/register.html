@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Criar conta — Entre Páginas</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="brand auth-brand" href="{{ url_for('login') }}" aria-label="Entre Páginas">
+      <span class="brand-mark" aria-hidden="true">e.</span>
+      <span>entre<span class="brand-light">páginas</span></span>
+    </a>
+    <p class="eyebrow"><span class="eyebrow-line"></span> COMECE SUA JORNADA</p>
+    <h1>Crie sua<br><span>conta.</span></h1>
+    <p class="auth-description">Cadastre-se para descobrir e acompanhar os livros do acervo.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <p class="auth-message {{ category }}" role="alert">{{ message }}</p>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form class="auth-form" method="post" action="{{ url_for('register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="name">Nome</label>
+      <input id="name" name="name" type="text" maxlength="80" required autocomplete="name" autofocus>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" maxlength="254" required autocomplete="email">
+      <label for="password">Senha</label>
+      <input id="password" name="password" type="password" minlength="10" maxlength="128" required autocomplete="new-password">
+      <label for="password_confirmation">Confirme a senha</label>
+      <input id="password_confirmation" name="password_confirmation" type="password" minlength="10" maxlength="128" required autocomplete="new-password">
+      <button class="primary-button" type="submit">Criar minha conta</button>
+    </form>
+
+    <p class="auth-switch">Já tem uma conta? <a href="{{ url_for('login') }}">Entrar</a></p>
+  </main>
+</body>
+</html>
