@@ -1,10 +1,15 @@
 # Entre Páginas — Biblioteca Virtual
 
+<<<<<<< HEAD
 Sistema web MVC para gerenciar um acervo de livros. Permite administrar livros, pesquisar o catálogo, solicitar empréstimos e acompanhar aprovações e devoluções.
+=======
+Sistema web MVC para gerenciar um acervo de livros. Permite cadastrar, consultar, editar e remover livros, pesquisar por título, autor ou gênero e filtrar títulos disponíveis ou em leitura.
+>>>>>>> 5c9da4842ebb8e401e5dc7bf4665b16820d6d2d4
 
 ## Requisitos
 
 - Python 3.9 ou superior.
+<<<<<<< HEAD
 - Flask 3.x.
 
 Instale as dependências na pasta do projeto:
@@ -25,6 +30,12 @@ $env:BIBLIOTECA_ADMIN_PASSWORD = "<senha-forte-com-pelo-menos-10-caracteres>"
 
 O administrador é criado/atualizado no banco na inicialização. A conta administrativa configurada recebe o perfil `admin`; novos cadastros recebem o perfil `user`.
 
+=======
+- Não são necessárias dependências externas: o servidor HTTP, a API e a persistência usam a biblioteca padrão do Python e SQLite.
+
+## Como executar
+
+>>>>>>> 5c9da4842ebb8e401e5dc7bf4665b16820d6d2d4
 Na pasta do projeto, execute:
 
 ```powershell
@@ -43,6 +54,7 @@ py app.py
 
 Para escolher outro caminho para o arquivo do banco de dados, defina `BIBLIOTECA_DB_PATH`.
 
+<<<<<<< HEAD
 ## Autenticação e permissões
 
 - Acesse `/login` para entrar ou `/register` para criar uma conta de leitor.
@@ -66,6 +78,14 @@ Também é possível iniciar com a CLI do Flask:
 ```powershell
 py -m flask --app app run
 ```
+=======
+## Arquitetura MVC
+
+- **Model** (`models/book.py` e `models/book_repository.py`): representa os livros e gerencia a persistência em SQLite.
+- **Controller** (`controllers/book_controller.py`): valida entradas, aplica filtros e conecta as rotas às operações do modelo.
+- **View** (`static/pagina-inicial.html`, `static/estilos.css` e `static/aplicacao.js`): interface responsiva para o catálogo e os formulários de cadastro, edição e remoção.
+- **Servidor** (`app.py`): entrega a interface estática e expõe a API HTTP.
+>>>>>>> 5c9da4842ebb8e401e5dc7bf4665b16820d6d2d4
 
 ## API
 
@@ -79,11 +99,14 @@ Todas as respostas da API usam JSON. Os campos do livro são `title`, `author`, 
 | `POST` | `/api/books` | Cadastra um livro |
 | `PUT` | `/api/books/{id}` | Edita um livro |
 | `DELETE` | `/api/books/{id}` | Remove um livro |
+<<<<<<< HEAD
 | `GET` | `/api/my-loan-requests` | Consulta solicitações do leitor autenticado |
 | `DELETE` | `/api/my-loan-requests/history` | Apaga o histórico encerrado do leitor autenticado |
 | `GET` | `/api/loan-requests` | Consulta solicitações de todos os leitores (administrador) |
 | `POST` | `/api/books/{id}/loan-requests` | Solicita empréstimo (leitor) |
 | `PUT` | `/api/loan-requests/{id}` | Aprova/recusa (administrador); devolve ou cancela o próprio pedido (leitor) |
+=======
+>>>>>>> 5c9da4842ebb8e401e5dc7bf4665b16820d6d2d4
 
 O ISBN é opcional, mas não pode se repetir. Título, autor, gênero, ano e disponibilidade são obrigatórios.
 
